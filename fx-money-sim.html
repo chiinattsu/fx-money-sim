@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FX 資金管理＆リスク耐久性シミュレーター｜単利 vs 複利の学習ツール</title>
+<style>
+  :root {
+    --bg: #11151f; --card: #1a2030; --card2: #22293d; --border: #303952;
+    --text: #e8edf7; --muted: #93a0b8; --accent: #df7cb5; --accent2: #8c6fd1;
+    --green: #38d39f; --red: #ff6b81; --blue: #4dabf7; --gold: #ffd43b;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 14px; background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN", "Meiryo", sans-serif; line-height: 1.5; }
+  .container { max-width: 1100px; margin: 0 auto; }
+  header { padding-bottom: 12px; margin-bottom: 14px; border-bottom: 1px solid var(--border); }
+  .head-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; }
+  h1 { margin: 0; font-size: 1.25rem; color: var(--accent); }
+  .badge { font-size: 0.78rem; background: var(--card2); border: 1px solid var(--border); padding: 4px 10px; border-radius: 999px; color: var(--muted); }
+  .subtitle { font-size: 0.83rem; color: var(--muted); margin-top: 6px; }
+  .disclaimer { margin-top: 10px; padding: 8px 12px; border-radius: 8px; background: rgba(255,212,59,0.08); border: 1px solid rgba(255,212,59,0.28); font-size: 0.76rem; color: #e6d598; }
+  .grid { display: grid; grid-template-columns: 350px 1fr; gap: 16px; }
+  @media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 15px; margin-bottom: 15px; }
+  .card h2 { margin: 0 0 10px 0; font-size: 0.96rem; color: var(--accent); }
+  .preset-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 12px; }
+  .preset-btn { background: var(--card2); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 7px 6px; font-size: 0.75rem; cursor: pointer; line-height: 1.3; }
+  .preset-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .field { margin-bottom: 9px; }
+  .field label { display: block; font-size: 0.79rem; color: var(--muted); margin-bottom: 3px; }
+  .field input, .field select { width: 100%; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border); background: #0f131c; color: var(--text); font-size: 0.9rem; }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .mode-box { background: var(--card2); border-radius: 8px; padding: 10px; margin-bottom: 10px; border: 1px solid var(--border); }
+  .hidden { display: none; }
+  .btn-group { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+  button.action { border: none; border-radius: 10px; padding: 11px 10px; font-size: 0.88rem; font-weight: bold; cursor: pointer; color: #fff; }
+  button.action:hover { filter: brightness(1.08); }
+  .btn-step { background: linear-gradient(135deg, var(--accent), var(--accent2)); grid-column: 1 / -1; font-size: 0.98rem; padding: 13px; }
+  .btn-auto10 { background: #2c6bed; }
+  .btn-autoN { background: #198754; }
+  .btn-mc { background: #7b4bb7; grid-column: 1 / -1; }
+  .btn-reset { background: #495057; grid-column: 1 / -1; }
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 12px; }
+  @media (max-width: 600px) { .stats { grid-template-columns: repeat(2, 1fr); } }
+  .stat-box { background: var(--card2); border: 1px solid var(--border); border-radius: 10px; padding: 9px; }
+  .stat-label { font-size: 0.72rem; color: var(--muted); }
+  .stat-val { font-size: 1.04rem; font-weight: bold; margin-top: 2px; }
+  .pos { color: var(--green); } .neg { color: var(--red); } .gold { color: var(--gold); } .blue { color: var(--blue); }
+  .chart-wrap { width: 100%; height: 260px; background: #0f131c; border-radius: 10px; border: 1px solid var(--border); overflow: hidden; }
+  canvas { width: 100%; height: 100%; display: block; }
+  .status-banner { margin-top: 10px; padding: 10px 12px; border-radius: 8px; background: var(--card2); font-size: 0.85rem; border-left: 4px solid var(--accent); }
+  .status-banner.dead { border-left-color: var(--red); background: #331922; color: #ffb3be; }
+  .mc-box { margin-top: 12px; padding: 12px; border-radius: 10px; background: #1f1a2e; border: 1px solid #593b8a; font-size: 0.84rem; line-height: 1.7; }
+  .log-wrap { max-height: 270px; overflow-y: auto; border: 1px solid var(--border); border-radius: 8px; background: #0f131c; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.78rem; }
+  th, td { padding: 7px 8px; border-bottom: 1px solid #1e2433; text-align: right; }
+  th { position: sticky; top: 0; background: var(--card2); color: var(--muted); font-weight: normal; }
+  th:first-child, td:first-child, th:nth-child(2), td:nth-child(2) { text-align: left; }
+  .tag { display: inline-block; padding: 2px 6px; border-radius: 5px; font-size: 0.7rem; font-weight: bold; }
+  .tag-win { background: rgba(56,211,159,0.2); color: var(--green); }
+  .tag-be  { background: rgba(255,212,59,0.2); color: var(--gold); }
+  .tag-sl  { background: rgba(255,107,129,0.2); color: var(--red); }
+  .note { font-size: 0.75rem; color: var(--muted); margin-top: 8px; }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <div class="head-top">
+      <h1>📊 FX 資金管理＆リスク耐久性シミュレーター</h1>
+      <span class="badge" id="periodDisp">現在: 0回（約0ヶ月目）</span>
+    </div>
+    <div class="subtitle">「固定ロット（単利）」と「リスク％固定・ステップ複利」で、連敗時のドローダウンや破綻確率がどう違うかを学ぶための無料計算ツールです。</div>
+    <div class="disclaimer">
+      ※本ツールは乱数による理論上の資金管理シミュレーションであり、特定の手法やツールの運用成果・将来の利益を保証するものではありません。実際の相場ではスプレッド変動・スリッページ・連敗の偏りが発生します。
+    </div>
+  </header>
+
+  <div class="grid">
+    <div>
+      <div class="card">
+        <h2>⚙️ 1. トレード条件（学習用プリセット）</h2>
+        <div class="preset-grid">
+          <button class="preset-btn" onclick="applyPreset('std')">順張り標準<br>勝率50% / RR 1:2.0</button>
+          <button class="preset-btn" onclick="applyPreset('rr')">損小利大型<br>勝率40% / RR 1:3.0</button>
+          <button class="preset-btn" onclick="applyPreset('high')">高勝率型<br>勝率70% / RR 1:1.0</button>
+          <button class="preset-btn" onclick="applyPreset('zero')">期待値ゼロ検証<br>勝率50% / RR 1:1.0</button>
+        </div>
+
+        <div class="row2">
+          <div class="field"><label>初期証拠金 (円)</label><input type="number" id="initBalance" value="500000" step="10000" min="10000"></div>
+          <div class="field"><label>月平均トレード数</label><input type="number" id="tradesPerMonth" value="4" step="0.5" min="0.5"></div>
+        </div>
+        <div class="row2">
+          <div class="field"><label>想定勝率 (%)</label><input type="number" id="winRate" value="50" step="1" min="5" max="95"></div>
+          <div class="field"><label>損益比 (1敗=1に対し)</label><input type="number" id="rrRatio" value="2.0" step="0.1" min="0.3" max="10"></div>
+        </div>
+        <div class="row2">
+          <div class="field"><label>1Lotあたり最小SL損(円)</label><input type="number" id="lossMin" value="50000" step="5000" min="1000"></div>
+          <div class="field"><label>1Lotあたり最大SL損(円)</label><input type="number" id="lossMax" value="120000" step="5000" min="2000"></div>
+        </div>
+        <div class="note">※毎回の相場ボラ（損切り幅のブレ）を最小〜最大の範囲でランダム再現します。</div>
+      </div>
+
+      <div class="card">
+        <h2>🛡️ 2. ロット管理方式の比較</h2>
+        <div class="field">
+          <label>ロット計算モード</label>
+          <select id="lotMode" onchange="toggleLotMode()">
+            <option value="risk">① リスク％固定（損失率を毎回一定に）</option>
+            <option value="compound">② 金額ステップ複利（残高連動）</option>
+            <option value="fixed">③ 固定ロット（単利）</option>
+          </select>
+        </div>
+
+        <div id="boxRisk" class="mode-box">
+          <div class="row2">
+            <div class="field"><label>1敗許容リスク (%)</label><input type="number" id="riskPct" value="3.0" step="0.5" min="0.5" max="30"></div>
+            <div class="field"><label>1万円キャップ(Lot)</label><input type="number" id="capPer10k" value="0.01" step="0.005" min="0"></div>
+          </div>
+          <div class="field" style="margin-bottom:0"><label>最大ロット上限</label><input type="number" id="riskMaxLot" value="10.0" step="1" min="0.1"></div>
+        </div>
+
+        <div id="boxCompound" class="mode-box hidden">
+          <div class="row2">
+            <div class="field"><label>ステップ金額 (円)</label><input type="number" id="stepMoney" value="10000" step="10000" min="1000"></div>
+            <div class="field"><label>ステップLot</label><input type="number" id="stepLot" value="0.01" step="0.01" min="0.01"></div>
+          </div>
+          <div class="field" style="margin-bottom:0"><label>最大ロット上限</label><input type="number" id="compMaxLot" value="20.0" step="1" min="0.1"></div>
+        </div>
+
+        <div id="boxFixed" class="mode-box hidden">
+          <div class="field" style="margin-bottom:0"><label>固定ロット数（残高が減っても一定）</label><input type="number" id="fixedLot" value="0.50" step="0.01" min="0.01"></div>
+        </div>
+
+        <div class="field">
+          <label>まとめて試す回数（モンテカルロ共通）</label>
+          <input type="number" id="autoCount" value="50" step="5" min="1" max="500">
+        </div>
+
+        <div class="btn-group">
+          <button class="action btn-step" onclick="runStep(1)">▶ 1回トレードを試す</button>
+          <button class="action btn-auto10" onclick="runStep(10)">⏩ +10回</button>
+          <button class="action btn-autoN" onclick="runToSpecified()">🚀 指定回数分回す</button>
+          <button class="action btn-mc" onclick="runMonteCarlo()">🎲 100通りの未来で破綻率・DDを検証</button>
+          <button class="action btn-reset" onclick="resetSim()">🔄 リセット（設定反映）</button>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <div class="card">
+        <div class="stats">
+          <div class="stat-box"><div class="stat-label">現在残高</div><div class="stat-val gold" id="stBalance">500,000円</div></div>
+          <div class="stat-box"><div class="stat-label">総損益 (増減率)</div><div class="stat-val" id="stProfit">0円 (0%)</div></div>
+          <div class="stat-box"><div class="stat-label">勝敗 (勝率) / PF</div><div class="stat-val blue" id="stWinPF">0勝0敗 / ---</div></div>
+          <div class="stat-box"><div class="stat-label">最大DD / 最大連敗</div><div class="stat-val neg" id="stDD">0.0% / 0連敗</div></div>
+        </div>
+        <div class="chart-wrap"><canvas id="chart"></canvas></div>
+        <div class="status-banner" id="lastMsg">モードや勝率を選んで「▶ 1回トレードを試す」や「🎲 100通りの未来で破綻率・DDを検証」を押してみてください🌸</div>
+        <div id="mcResult" class="mc-box hidden"></div>
+      </div>
+
+      <div class="card">
+        <h2>📜 シミュレーション履歴（最新が上）</h2>
+        <div class="log-wrap">
+          <table>
+            <thead><tr><th>#</th><th>結果</th><th>1Lot SL幅</th><th>Lot</th><th>損益(円)</th><th>残高(円)</th></tr></thead>
+            <tbody id="logBody"></tbody>
+          </table>
+        </div>
+        <div class="note">※単利（固定ロット）と複利（リスク％固定・ステップ複利）で「同じ初期ロット付近から始めたときの破綻率・最大DDの違い」を見比べる学習用途におすすめです。</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+let state = null;
+
+function getParams() {
+  return {
+    initBalance: Math.max(10000, Number(document.getElementById('initBalance').value) || 500000),
+    tradesPerMonth: Math.max(0.5, Number(document.getElementById('tradesPerMonth').value) || 4),
+    winRate: Math.min(95, Math.max(5, Number(document.getElementById('winRate').value) || 50)) / 100,
+    rrRatio: Math.max(0.3, Number(document.getElementById('rrRatio').value) || 2.0),
+    lossMin: Math.max(1000, Number(document.getElementById('lossMin').value) || 50000),
+    lossMax: Math.max(2000, Number(document.getElementById('lossMax').value) || 120000),
+    lotMode: document.getElementById('lotMode').value,
+    riskPct: Math.max(0.1, Number(document.getElementById('riskPct').value) || 3.0),
+    capPer10k: Math.max(0, Number(document.getElementById('capPer10k').value) || 0),
+    riskMaxLot: Math.max(0.01, Number(document.getElementById('riskMaxLot').value) || 10.0),
+    stepMoney: Math.max(1000, Number(document.getElementById('stepMoney').value) || 10000),
+    stepLot: Math.max(0.01, Number(document.getElementById('stepLot').value) || 0.01),
+    compMaxLot: Math.max(0.01, Number(document.getElementById('compMaxLot').value) || 20.0),
+    fixedLot: Math.max(0.01, Number(document.getElementById('fixedLot').value) || 0.50),
+    autoCount: Math.max(1, Math.min(500, Number(document.getElementById('autoCount').value) || 50))
+  };
+}
+
+function toggleLotMode() {
+  const m = document.getElementById('lotMode').value;
+  document.getElementById('boxRisk').classList.toggle('hidden', m !== 'risk');
+  document.getElementById('boxCompound').classList.toggle('hidden', m !== 'compound');
+  document.getElementById('boxFixed').classList.toggle('hidden', m !== 'fixed');
+}
+
+function applyPreset(key) {
+  const map = { std: [50, 2.0], rr: [40, 3.0], high: [70, 1.0], zero: [50, 1.0] };
+  document.getElementById('winRate').value = map[key][0];
+  document.getElementById('rrRatio').value = map[key][1];
+  resetSim();
+}
+
+function createInitialState(p) {
+  return { balance: p.initBalance, peak: p.initBalance, maxDDPct: 0, trades: 0, wins: 0, losses: 0, grossWin: 0, grossLoss: 0, curLossStreak: 0, maxLossStreak: 0, dead: false, curve: [p.initBalance], logs: [] };
+}
+
+function calcLot(balance, lossPerLot, p) {
+  let lot = 0.01;
+  if (p.lotMode === 'risk') {
+    lot = (balance * (p.riskPct / 100)) / lossPerLot;
+    if (p.capPer10k > 0) lot = Math.min(lot, (balance / 10000) * p.capPer10k);
+    lot = Math.min(lot, p.riskMaxLot);
+  } else if (p.lotMode === 'compound') {
+    lot = Math.min(Math.max(1, Math.floor(balance / p.stepMoney)) * p.stepLot, p.compMaxLot);
+  } else {
+    lot = p.fixedLot;
+  }
+  return Math.max(0.01, Math.floor(lot * 100 + 1e-9) / 100);
+}
+
+function simulateOne(st, p, recordLog) {
+  if (st.dead) return null;
+  const lo = Math.min(p.lossMin, p.lossMax), hi = Math.max(p.lossMin, p.lossMax);
+  const lossPerLot = Math.round(lo + ((Math.random() + Math.random()) / 2) * (hi - lo));
+  const lot = calcLot(st.balance, lossPerLot, p);
+
+  const reqMargin = lot * 60000;
+  if (st.balance < reqMargin) {
+    st.dead = true;
+    return { deadNow: true, reason: `必要証拠金（目安 ${Math.round(reqMargin).toLocaleString()}円）不足でロスカット` };
+  }
+
+  const rMoney = lot * lossPerLot;
+  const isWin = Math.random() < p.winRate;
+  let type = 'SL', label = '損切り (SL)', pnl = -rMoney;
+
+  if (isWin) {
+    const mult = p.rrRatio * (0.85 + Math.random() * 0.3);
+    pnl = rMoney * mult;
+    type = 'WIN';
+    label = `利確 (+${mult.toFixed(1)}R)`;
+  }
+
+  pnl = Math.round(pnl);
+  st.balance += pnl;
+  st.trades++;
+  if (st.balance <= 0) { st.balance = 0; st.dead = true; }
+
+  if (pnl >= 0) {
+    st.wins++; st.grossWin += pnl; st.curLossStreak = 0;
+  } else {
+    st.losses++; st.grossLoss += Math.abs(pnl); st.curLossStreak++;
+    if (st.curLossStreak > st.maxLossStreak) st.maxLossStreak = st.curLossStreak;
+  }
+  if (st.balance > st.peak) st.peak = st.balance;
+  const dd = st.peak > 0 ? ((st.peak - st.balance) / st.peak) * 100 : 100;
+  if (dd > st.maxDDPct) st.maxDDPct = dd;
+
+  st.curve.push(st.balance);
+  const entry = { num: st.trades, type, label, lossPerLot, lot, pnl, balance: st.balance };
+  if (recordLog) st.logs.unshift(entry);
+  return entry;
+}
+
+function resetSim() {
+  state = createInitialState(getParams());
+  document.getElementById('mcResult').classList.add('hidden');
+  render();
+  const b = document.getElementById('lastMsg');
+  b.className = 'status-banner';
+  b.textContent = 'リセットしました！単利・複利を切り替えて耐久性やドローダウンの違いを比べてみてください🌸';
+}
+
+function runStep(n) {
+  const p = getParams();
+  if (!state) state = createInitialState(p);
+  let last = null;
+  for (let i = 0; i < n; i++) {
+    last = simulateOne(state, p, true);
+    if (!last || state.dead) break;
+  }
+  render();
+  const b = document.getElementById('lastMsg');
+  if (state.dead) {
+    b.className = 'status-banner dead';
+    b.textContent = `💥 ロスカット（破綻）しました（${state.trades}回目）${last && last.reason ? '：' + last.reason : ''}`;
+  } else if (last) {
+    b.className = 'status-banner';
+    const s = last.pnl >= 0 ? '+' : '';
+    b.textContent = `【#${last.num}】${last.label}｜${last.lot.toFixed(2)} Lot｜損益 ${s}${last.pnl.toLocaleString()}円 → 残高 ${last.balance.toLocaleString()}円`;
+  }
+}
+
+function runToSpecified() { runStep(getParams().autoCount); }
+
+function runMonteCarlo() {
+  const p = getParams(), trials = 100, count = p.autoCount;
+  const finals = [], dds = [], streaks = [];
+  let deadCnt = 0, halfCnt = 0, plusCnt = 0;
+  for (let t = 0; t < trials; t++) {
+    const st = createInitialState(p);
+    for (let i = 0; i < count; i++) { simulateOne(st, p, false); if (st.dead) break; }
+    finals.push(st.balance); dds.push(st.maxDDPct); streaks.push(st.maxLossStreak);
+    if (st.dead) deadCnt++;
+    if (st.maxDDPct >= 50) halfCnt++;
+    if (st.balance > p.initBalance) plusCnt++;
+  }
+  finals.sort((a,b) => a - b); dds.sort((a,b) => a - b); streaks.sort((a,b) => a - b);
+  const months = +(count / p.tradesPerMonth).toFixed(1);
+  const box = document.getElementById('mcResult');
+  box.classList.remove('hidden');
+  box.innerHTML = `
+    <strong>🎲 100通りの未来・リスク検証結果（${count}回 ≒ 約${months}ヶ月分）</strong><br>
+    ・破綻（ロスカット）率：<strong class="${deadCnt > 0 ? 'neg' : 'pos'}">${deadCnt}%</strong> ／ 最大DD50%超え発生率：<strong class="${halfCnt > 0 ? 'neg' : 'pos'}">${halfCnt}%</strong><br>
+    ・最大DDの中央値：<strong>${dds[50].toFixed(1)}%</strong>（ワーストDD：<span class="neg">${dds[99].toFixed(1)}%</span> ／ 最大連敗ワースト：${streaks[99]}連敗）<br>
+    ・最終残高 中央値：<strong class="gold">${finals[50].toLocaleString()}円</strong>（プラス着地率 ${plusCnt}%）<br>
+    ・下位10%（不運なケース）：<strong>${finals[10].toLocaleString()}円</strong> ／ ワースト：<span class="neg">${finals[0].toLocaleString()}円</span>
+  `;
+}
+
+function render() {
+  const p = getParams();
+  const months = state.trades / p.tradesPerMonth;
+  const yrs = Math.floor(months / 12), remM = +(months % 12).toFixed(1);
+  document.getElementById('periodDisp').textContent = `現在: ${state.trades}回（約${yrs > 0 ? yrs + '年' : ''}${remM}ヶ月目）`;
+
+  const profit = state.balance - p.initBalance;
+  const pct = ((profit / p.initBalance) * 100).toFixed(1);
+  const wr = state.trades > 0 ? ((state.wins / state.trades) * 100).toFixed(1) : '0.0';
+  const pf = state.grossLoss > 0 ? (state.grossWin / state.grossLoss).toFixed(2) : (state.grossWin > 0 ? '∞' : '---');
+
+  document.getElementById('stBalance').textContent = `${state.balance.toLocaleString()}円`;
+  const pfEl = document.getElementById('stProfit');
+  pfEl.textContent = `${profit >= 0 ? '+' : ''}${profit.toLocaleString()}円 (${profit >= 0 ? '+' : ''}${pct}%)`;
+  pfEl.className = 'stat-val ' + (profit >= 0 ? 'pos' : 'neg');
+  document.getElementById('stWinPF').textContent = `${state.wins}勝${state.losses}敗 (${wr}%) / PF ${pf}`;
+  document.getElementById('stDD').textContent = `${state.maxDDPct.toFixed(1)}% / ${state.maxLossStreak}連敗`;
+
+  document.getElementById('logBody').innerHTML = state.logs.slice(0, 100).map(l => {
+    const cls = l.type === 'WIN' ? 'tag-win' : 'tag-sl';
+    const pCls = l.pnl >= 0 ? 'pos' : 'neg';
+    return `<tr><td>#${l.num}</td><td><span class="tag ${cls}">${l.label}</span></td><td>${l.lossPerLot.toLocaleString()}円</td><td>${l.lot.toFixed(2)}</td><td class="${pCls}">${l.pnl >= 0 ? '+' : ''}${l.pnl.toLocaleString()}</td><td>${l.balance.toLocaleString()}</td></tr>`;
+  }).join('');
+  drawChart(p.initBalance);
+}
+
+function drawChart(initBal) {
+  const canvas = document.getElementById('chart');
+  const dpr = window.devicePixelRatio || 1;
+  const rect = canvas.getBoundingClientRect();
+  canvas.width = Math.max(300, Math.floor(rect.width * dpr));
+  canvas.height = Math.max(200, Math.floor(rect.height * dpr));
+  const ctx = canvas.getContext('2d');
+  ctx.scale(dpr, dpr);
+  const w = rect.width, h = rect.height;
+  ctx.clearRect(0, 0, w, h);
+
+  const data = state.curve;
+  const padL = 62, padR = 14, padT = 16, padB = 22;
+  const plotW = w - padL - padR, plotH = h - padT - padB;
+
+  let minV = Math.min(initBal, ...data), maxV = Math.max(initBal, ...data);
+  if (maxV === minV) { maxV += 100000; minV = Math.max(0, minV - 100000); }
+  const m = (maxV - minV) * 0.1;
+  minV = Math.max(0, minV - m); maxV += m;
+
+  const yOf = v => padT + plotH - ((v - minV) / (maxV - minV)) * plotH;
+  const xOf = i => padL + (data.length <= 1 ? 0 : (i / (data.length - 1)) * plotW);
+
+  ctx.strokeStyle = '#1e2433'; ctx.lineWidth = 1; ctx.font = '11px sans-serif'; ctx.fillStyle = '#93a0b8';
+  for (let g = 0; g <= 4; g++) {
+    const val = minV + ((maxV - minV) * g) / 4, y = yOf(val);
+    ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(w - padR, y); ctx.stroke();
+    ctx.fillText(Math.round(val / 10000) + '万', 6, y + 4);
+  }
+
+  const yInit = yOf(initBal);
+  ctx.strokeStyle = 'rgba(255,212,59,0.5)'; ctx.setLineDash([4,4]);
+  ctx.beginPath(); ctx.moveTo(padL, yInit); ctx.lineTo(w - padR, yInit); ctx.stroke();
+  ctx.setLineDash([]);
+
+  if (data.length > 1) {
+    ctx.strokeStyle = '#df7cb5'; ctx.lineWidth = 2.4; ctx.beginPath();
+    data.forEach((v, i) => { const x = xOf(i), y = yOf(v); if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y); });
+    ctx.stroke();
+    const grad = ctx.createLinearGradient(0, padT, 0, h - padB);
+    grad.addColorStop(0, 'rgba(223,124,181,0.28)'); grad.addColorStop(1, 'rgba(223,124,181,0)');
+    ctx.fillStyle = grad;
+    ctx.lineTo(xOf(data.length - 1), h - padB); ctx.lineTo(xOf(0), h - padB); ctx.closePath(); ctx.fill();
+  }
+}
+
+window.addEventListener('resize', () => { if (state) drawChart(getParams().initBalance); });
+resetSim();
+</script>
+</body>
+</html>
